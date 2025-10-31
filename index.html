@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Timetable</title>
+    <style>
+        :root {
+            --primary-color: #4158D0;
+            --secondary-color: #C850C0;
+            --accent-color: #FFCC70;
+            --light-color: #F8FAFC;
+            --dark-color: #0F172A;
+            --bg-color: #0F172A;
+            --text-color: #F8FAFC;
+            --border-color: #334155;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            --transition: all 0.3s ease;
+            --hover-scale: 1.03;
+            
+            /* Subject Colors */
+            --Complex-Analysis: linear-gradient(135deg, #FF6B6B, #FF8E53);
+            --Ordinary-Differential-Equations: linear-gradient(135deg, #4158D0, #C850C0);
+            --Ethics-and-Values: linear-gradient(135deg, #43E97B, #38F9D7);
+            --Fuzzy-Set: linear-gradient(135deg, #FFCC70, #C850C0);
+            --Number-Theory: linear-gradient(135deg, #6A11CB, #2575FC);
+            --Probability: linear-gradient(135deg, #0BA360, #3CBA92);
+            --French: linear-gradient(135deg, #FF9A9E, #FAD0C4);
+            --Probability-Lab: linear-gradient(135deg, #A18CD1, #FBC2EB);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: var(--text-color);
+            background-color: var(--bg-color);
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+        }
+
+        .current-time {
+            font-size: 1.2rem;
+            color: var(--text-color);
+            margin-bottom: 20px;
+        }
+
+        .timetable-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            overflow-x: auto;
+        }
+
+        .timetable {
+            display: grid;
+            grid-template-columns: 100px repeat(11, 1fr);
+            gap: 5px;
+            width: 100%;
+            border: 2px solid var(--border-color);
+            padding: 5px;
+            border-radius: 8px;
+            background-color: #1e1e30;
+        }
+
+        .timetable-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 10px;
+            text-align: center;
+            font-weight: bold;
+            border-radius: 5px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .time-slot {
+            background-color: var(--dark-color);
+            color: white;
+            padding: 15px 5px;
+            text-align: center;
+            border-radius: 5px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+        }
+
+        .subject-cell {
+            padding: 15px 10px;
+            text-align: center;
+            border-radius: 8px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            cursor: pointer;
+            position: relative;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--border-color);
+            font-weight: 500;
+            overflow: hidden;
+        }
+
+        .subject-cell:hover {
+            transform: scale(var(--hover-scale));
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.4);
+            z-index: 10;
+        }
+
+        .subject-cell.empty {
+            background-color: rgba(30, 30, 48, 0.5);
+            box-shadow: none;
+            cursor: default;
+            border: 1px dashed var(--border-color);
+            transition: background-color 0.3s ease;
+        }
+
+        .subject-cell.empty:hover {
+            transform: none;
+            background-color: rgba(40, 40, 60, 0.7);
+        }
+        
+        /* Apply gradient backgrounds to subject cells */
+        .subject-cell.Complex-Analysis {
+            background: var(--Complex-Analysis);
+            color: white;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subject-cell.Ordinary-Differential-Equations {
+            background: var(--Ordinary-Differential-Equations);
+            color: white;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+        
+        .subject-cell.Ethics-and-Values {
+            background: var(--Ethics-and-Values);
+            color: #0F172A;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.2);
+        }
+        
+        .subject-cell.Fuzzy-Set {
+            background: var(--Fuzzy-Set);
+            color: white;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        .subject-cell.current {
+            animation: pulse 2s infinite;
+            border: 3px solid var(--accent-color);
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(231, 76, 60, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(231, 76, 60, 0);
+            }
+        }
+
+        .tooltip {
+            position: absolute;
+            background-color: rgba(15, 23, 42, 0.95);
+            color: var(--light-color);
+            padding: 12px 15px;
+            border-radius: 8px;
+            z-index: 100;
+            width: 220px;
+            top: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition), transform 0.3s;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transform: translateX(-50%) translateY(10px);
+        }
+
+        .subject-cell:hover .tooltip {
+            opacity: 1;
+            visibility: visible;
+            top: -80px;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -10px;
+            border-width: 10px;
+            border-style: solid;
+            border-color: rgba(15, 23, 42, 0.95) transparent transparent transparent;
+        }
+        
+        /* Daily quote section */
+        .daily-quote {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.8), rgba(30, 41, 59, 0.8));
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: center;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(5px);
+            animation: fadeIn 1s ease;
+        }
+        
+        .daily-quote q {
+            font-style: italic;
+            font-size: 1.1em;
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        .daily-quote cite {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Progress bar styling */
+        .progress-container {
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .progress-text {
+            font-size: 0.9em;
+            color: var(--text-color);
+        }
+        
+        .progress-bar {
+            flex-grow: 1;
+            height: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        #progress-fill {
+            height: 100%;
+            background: linear-gradient(to right, var(--primary-color), var(--secondary-color));
+            width: 0%;
+            transition: width 1s ease;
+            border-radius: 5px;
+        }
+        
+        #progress-percent {
+            font-size: 0.9em;
+            color: var(--text-color);
+            width: 40px;
+            text-align: right;
+        }
+        
+        /* Add pulse animation to current class */
+        .subject-cell.current {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 255, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+        }
+        
+        /* Modal overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0);
+            z-index: 999;
+            backdrop-filter: blur(3px);
+            transition: background-color 0.3s ease;
+        }
+        
+        .modal-overlay.visible {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Details panel styling */
+        .subject-cell.expanded {
+            z-index: 1000;
+            transform: scale(1.05);
+            position: relative;
+        }
+        
+        @keyframes growFromTile {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.1);
+            }
+            30% {
+                opacity: 0.7;
+                transform: translate(-50%, -50%) scale(0.4);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+        
+        .details-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 400px;
+            max-width: 90%;
+            background: rgba(15, 23, 42, 0.85);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 1001;
+            animation: growFromTile 0.4s ease-out;
+            color: var(--text-color);
+            text-align: center;
+        }
+        
+        .details-panel h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--accent-color);
+            font-size: 1.4rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .details-panel p {
+            margin: 12px 0;
+            font-size: 1.1rem;
+            text-align: left;
+        }
+        
+        .close-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border: none;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+        
+        .close-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Subject colors */
+        .ODE { background-color: #3498db; color: white; }
+        .Number-Theory { background-color: #2ecc71; color: white; }
+        .Probability { background-color: #e74c3c; color: white; }
+        .French { background-color: #f39c12; color: white; }
+        .Probability-Lab { background-color: #9b59b6; color: white; }
+        .Ethics { background-color: #1abc9c; color: white; }
+        .Fuzzy { background-color: #d35400; color: white; }
+        .Complex { background-color: #8e44ad; color: white; }
+        .Fuzzy-Set { background-color: #d35400; color: white; }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .timetable {
+                display: block;
+            }
+
+            .day-container {
+                margin-bottom: 30px;
+            }
+
+            .day-header {
+                background-color: var(--primary-color);
+                color: white;
+                padding: 15px;
+                text-align: center;
+                border-radius: 5px 5px 0 0;
+                font-weight: bold;
+                border: 1px solid var(--border-color);
+            }
+
+            .day-subjects {
+                display: grid;
+                grid-template-columns: 100px 1fr;
+                gap: 5px;
+                border: 1px solid var(--border-color);
+                border-top: none;
+                border-radius: 0 0 5px 5px;
+                background-color: #1e1e30;
+                padding: 5px;
+            }
+
+            .mobile-time-slot {
+                background-color: var(--dark-color);
+                color: white;
+                padding: 15px 5px;
+                text-align: center;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border: 1px solid var(--border-color);
+                border-radius: 5px 0 0 5px;
+            }
+
+            .mobile-subject {
+                padding: 15px 10px;
+                text-align: center;
+                border-radius: 0 5px 5px 0;
+                min-height: 60px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                position: relative;
+                cursor: pointer;
+                transition: var(--transition);
+                border: 1px solid var(--border-color);
+            }
+
+            .mobile-subject:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            }
+
+            .desktop-view {
+                display: none;
+            }
+
+            .mobile-view {
+                display: block;
+            }
+        }
+
+        @media (min-width: 769px) {
+            .desktop-view {
+                display: block;
+            }
+
+            .mobile-view {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Weekly Timetable</h1>
+        <div class="current-time" id="current-time">Current Time: Loading...</div>
+    </header>
+
+    <!-- Progress bar -->
+    <div class="progress-container">
+        <div class="progress-label">Week Progress:</div>
+        <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div id="progress-percent" class="progress-percent">0%</div>
+    </div>
+
+    <!-- Desktop View -->
+    <div class="timetable-container desktop-view">
+        <div class="timetable" id="timetable-desktop">
+            <!-- Will be populated by JavaScript -->
+        </div>
+    </div>
+
+    <!-- Mobile View -->
+    <div class="mobile-view" id="timetable-mobile">
+        <!-- Will be populated by JavaScript -->
+    </div>
+
+    <script>
+        // Timetable Data with course details
+        const timetableData = {
+            "Monday": [
+                {"time": "8:00–8:50am", "subject": "Ordinary Differential Equations", "code": "TMAT204L", "slot": "A1+TA1+TAA1", "faculty": "Balaji S", "venue": "PRP 529"},
+                {"time": "10:00–10:50am", "subject": "Number Theory", "code": "TMAT306L", "slot": "D1+TD1", "faculty": "Gourisankar A", "venue": "PRP 529"},
+                {"time": "11:00–11:50am", "subject": "Probability", "code": "TMAT201L", "slot": "B1+TB1", "faculty": "Udhayakumar R", "venue": "PRP 529"},
+                {"time": "2:00–2:50pm", "subject": "French", "code": "TFRE101L", "slot": "A2", "faculty": "Calaivanane R", "venue": "PRP 634"},
+                {"time": "5:40–7:20pm", "subject": "Probability Lab", "code": "TMAT201P", "slot": "L35+L36", "faculty": "Udhayakumar R", "venue": "PRP 447"}
+            ],
+            "Tuesday": [
+                {"time": "8:00–8:50am", "subject": "Probability", "code": "TMAT201L", "slot": "B1+TB1", "faculty": "Udhayakumar R", "venue": "PRP 529"},
+                {"time": "9:00–9:50am", "subject": "Ethics and Values", "code": "THUM101L", "slot": "G1", "faculty": "Sudheer C V", "venue": "PRP 629"},
+                {"time": "10:00–10:50am", "subject": "Fuzzy Set", "code": "TMAT308L", "slot": "F1+TF1", "faculty": "Prakash P", "venue": "PRP 529"},
+                {"time": "11:00–11:50am", "subject": "Complex Analysis", "code": "TMAT205L", "slot": "C1+TC1+TCC1", "faculty": "Veeramani S", "venue": "PRP 529"},
+                {"time": "12:00–12:50pm", "subject": "Ordinary Differential Equations", "code": "TMAT204L", "slot": "A1+TA1+TAA1", "faculty": "Balaji S", "venue": "PRP 529"}
+            ],
+            "Wednesday": [
+                {"time": "8:00–8:50am", "subject": "Complex Analysis", "code": "TMAT205L", "slot": "C1+TC1+TCC1", "faculty": "Veeramani S", "venue": "PRP 529"},
+                {"time": "9:00–9:50am", "subject": "Ordinary Differential Equations", "code": "TMAT204L", "slot": "A1+TA1+TAA1", "faculty": "Balaji S", "venue": "PRP 529"},
+                {"time": "3:00–3:50pm", "subject": "French", "code": "TFRE101L", "slot": "A2", "faculty": "Calaivanane R", "venue": "PRP 634"}
+            ],
+            "Thursday": [
+                {"time": "8:00–8:50am", "subject": "Number Theory", "code": "TMAT306L", "slot": "D1+TD1", "faculty": "Gourisankar A", "venue": "PRP 529"},
+                {"time": "9:00–9:50am", "subject": "Probability", "code": "TMAT201L", "slot": "B1+TB1", "faculty": "Udhayakumar R", "venue": "PRP 529"},
+                {"time": "10:00–10:50am", "subject": "Ethics and Values", "code": "THUM101L", "slot": "G1", "faculty": "Sudheer C V", "venue": "PRP 629"},
+                {"time": "11:00–11:50am", "subject": "Fuzzy Set", "code": "TMAT308L", "slot": "F1+TF1", "faculty": "Prakash P", "venue": "PRP 529"},
+                {"time": "12:00–12:50pm", "subject": "Complex Analysis", "code": "TMAT205L", "slot": "C1+TC1+TCC1", "faculty": "Veeramani S", "venue": "PRP 529"}
+            ],
+            "Friday": [
+                {"time": "8:00–8:50am", "subject": "Fuzzy Set", "code": "TMAT308L", "slot": "F1+TF1", "faculty": "Prakash P", "venue": "PRP 529"},
+                {"time": "9:00–9:50am", "subject": "Complex Analysis", "code": "TMAT205L", "slot": "C1+TC1+TCC1", "faculty": "Veeramani S", "venue": "PRP 529"},
+                {"time": "10:00–10:50am", "subject": "Ordinary Differential Equations", "code": "TMAT204L", "slot": "A1+TA1+TAA1", "faculty": "Balaji S", "venue": "PRP 529"},
+                {"time": "12:00–12:50pm", "subject": "Number Theory", "code": "TMAT306L", "slot": "D1+TD1", "faculty": "Gourisankar A", "venue": "PRP 529"}
+            ]
+        };
+
+        // All possible time slots
+        const allTimeSlots = [
+            "8:00–8:50am", "9:00–9:50am", "10:00–10:50am", "11:00–11:50am", "12:00–12:50pm", 
+            "1:00–1:50pm", "2:00–2:50pm", "3:00–3:50pm", "4:00–4:50pm", "5:00–5:50pm", "5:40–7:20pm"
+        ];
+
+        // Days of the week
+        const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
+
+        // Function to initialize the timetable
+        function initializeTimetable() {
+            // Update current time
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+
+            // Populate desktop timetable
+            populateDesktopTimetable();
+
+            // Populate mobile timetable
+            populateMobileTimetable();
+
+            // Highlight current class
+            highlightCurrentClass();
+            setInterval(highlightCurrentClass, 60000); // Check every minute
+        }
+
+        // Timetable initialization
+
+        // Function to update current time
+        function updateCurrentTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = 
+                `Current Time: ${now.toLocaleTimeString()} - ${now.toLocaleDateString()}`;
+            
+            // Update week progress
+            updateWeekProgress(now);
+        }
+        
+        // Function to update week progress
+        function updateWeekProgress(now) {
+            const dayOfWeek = now.getDay(); // 0 (Sunday) to 6 (Saturday)
+            const hourOfDay = now.getHours();
+            const minuteOfHour = now.getMinutes();
+            
+            // Calculate week progress (Monday 8am to Friday 6pm)
+            let totalMinutes = 5 * 10 * 60; // 5 days, 10 hours per day
+            let elapsedMinutes = 0;
+            
+            if (dayOfWeek >= 1 && dayOfWeek <= 5) { // Monday to Friday
+                elapsedMinutes = (dayOfWeek - 1) * 10 * 60; // Previous days
+                
+                if (hourOfDay >= 8 && hourOfDay < 18) { // 8am to 6pm
+                    elapsedMinutes += (hourOfDay - 8) * 60 + minuteOfHour;
+                } else if (hourOfDay >= 18) {
+                    elapsedMinutes += 10 * 60; // Full day
+                }
+            } else if (dayOfWeek === 6 || dayOfWeek === 0) { // Weekend
+                elapsedMinutes = totalMinutes; // 100% for weekend
+            }
+            
+            const progressPercent = Math.min(100, Math.round((elapsedMinutes / totalMinutes) * 100));
+            
+            // Update progress bar
+            document.getElementById('progress-fill').style.width = progressPercent + '%';
+            document.getElementById('progress-percent').textContent = progressPercent + '%';
+        }
+
+        // Function to populate desktop timetable
+        function populateDesktopTimetable() {
+            const timetableDesktop = document.getElementById('timetable-desktop');
+            
+            // Create empty corner cell
+            let cornerCell = document.createElement('div');
+            cornerCell.className = 'timetable-header';
+            cornerCell.textContent = 'Day / Time';
+            timetableDesktop.appendChild(cornerCell);
+            
+            // Create header row with time slots
+            allTimeSlots.forEach(timeSlot => {
+                let timeHeader = document.createElement('div');
+                timeHeader.className = 'timetable-header';
+                timeHeader.textContent = timeSlot;
+                timetableDesktop.appendChild(timeHeader);
+            });
+            
+            // Create rows for each day
+            days.forEach(day => {
+                // Create day header cell
+                let dayCell = document.createElement('div');
+                dayCell.className = 'time-slot';
+                dayCell.textContent = day;
+                timetableDesktop.appendChild(dayCell);
+                
+                // Create subject cells for each time slot
+                allTimeSlots.forEach(timeSlot => {
+                    let subjectData = timetableData[day].find(item => item.time === timeSlot);
+                    
+                    let subjectCell = document.createElement('div');
+                    if (subjectData) {
+                        subjectCell.className = `subject-cell ${subjectData.subject.replace(/\s+/g, '-')}`;
+                        subjectCell.textContent = subjectData.subject;
+                        
+                        // Add data attributes for highlighting and details
+                        subjectCell.dataset.day = day;
+                        subjectCell.dataset.time = timeSlot;
+                        subjectCell.dataset.subject = subjectData.subject;
+                        subjectCell.dataset.code = subjectData.code;
+                        subjectCell.dataset.slot = subjectData.slot;
+                        subjectCell.dataset.faculty = subjectData.faculty;
+                        subjectCell.dataset.venue = subjectData.venue;
+                        
+                        // Add click event for expanded details
+                        subjectCell.addEventListener('click', handleSubjectClick);
+                    } else {
+                        subjectCell.className = 'subject-cell empty';
+                    }
+                    
+                    timetableDesktop.appendChild(subjectCell);
+                });
+            });
+        }
+
+        // Function to populate mobile timetable
+        function populateMobileTimetable() {
+            const timetableMobile = document.getElementById('timetable-mobile');
+            
+            days.forEach(day => {
+                let dayContainer = document.createElement('div');
+                dayContainer.className = 'day-container';
+                
+                let dayHeader = document.createElement('div');
+                dayHeader.className = 'day-header';
+                dayHeader.textContent = day;
+                dayContainer.appendChild(dayHeader);
+                
+                let daySubjects = document.createElement('div');
+                daySubjects.className = 'day-subjects';
+                
+                // Add subjects for this day
+                timetableData[day].forEach(item => {
+                    let timeSlot = document.createElement('div');
+                    timeSlot.className = 'mobile-time-slot';
+                    timeSlot.textContent = item.time;
+                    daySubjects.appendChild(timeSlot);
+                    
+                    let subject = document.createElement('div');
+                    subject.className = `mobile-subject ${item.subject.replace(/\s+/g, '-')}`;
+                    subject.textContent = item.subject;
+                    
+                    // Add data attributes for highlighting
+                    subject.dataset.day = day;
+                    subject.dataset.time = item.time;
+                    subject.dataset.subject = item.subject;
+                    
+                    // Create tooltip
+                    let tooltip = document.createElement('div');
+                    tooltip.className = 'tooltip';
+                    tooltip.innerHTML = `<strong>Day:</strong> ${day}<br><strong>Time:</strong> ${item.time}<br><strong>Subject:</strong> ${item.subject}`;
+                    subject.appendChild(tooltip);
+                    
+                    daySubjects.appendChild(subject);
+                });
+                
+                dayContainer.appendChild(daySubjects);
+                timetableMobile.appendChild(dayContainer);
+            });
+        }
+
+        // Function to highlight current class
+        function highlightCurrentClass() {
+            // Remove current highlight
+            document.querySelectorAll('.current').forEach(el => {
+                el.classList.remove('current');
+            });
+            
+            const now = new Date();
+            const currentDay = now.toLocaleDateString('en-US', { weekday: 'long' });
+            
+            // Only proceed if it's a weekday
+            if (days.includes(currentDay)) {
+                const currentHour = now.getHours();
+                const currentMinute = now.getMinutes();
+                
+                // Check each class in today's schedule
+                timetableData[currentDay].forEach(item => {
+                    const timeRange = parseTimeRange(item.time);
+                    
+                    if (timeRange && isCurrentTimeInRange(currentHour, currentMinute, timeRange)) {
+                        // Highlight in desktop view
+                        document.querySelectorAll(`.subject-cell[data-day="${currentDay}"][data-time="${item.time}"]`).forEach(el => {
+                            el.classList.add('current');
+                        });
+                        
+                        // Highlight in mobile view
+                        document.querySelectorAll(`.mobile-subject[data-day="${currentDay}"][data-time="${item.time}"]`).forEach(el => {
+                            el.classList.add('current');
+                        });
+                    }
+                });
+            }
+        }
+
+        // Helper function to parse time range
+        function parseTimeRange(timeString) {
+            // Handle special case for "5:40–7:20pm"
+            if (timeString === "5:40–7:20pm") {
+                return { start: { hour: 17, minute: 40 }, end: { hour: 19, minute: 20 } };
+            }
+            
+            const match = timeString.match(/(\d+)(?::(\d+))?–(\d+)(?::(\d+))?(am|pm)/);
+            if (!match) return null;
+            
+            let startHour = parseInt(match[1]);
+            const startMinute = match[2] ? parseInt(match[2]) : 0;
+            let endHour = parseInt(match[3]);
+            const endMinute = match[4] ? parseInt(match[4]) : 0;
+            const period = match[5];
+            
+            // Adjust hours for PM
+            if (period === 'pm' && startHour < 12) startHour += 12;
+            if (period === 'pm' && endHour < 12) endHour += 12;
+            
+            return {
+                start: { hour: startHour, minute: startMinute },
+                end: { hour: endHour, minute: endMinute }
+            };
+        }
+
+        // Helper function to check if current time is in range
+        function isCurrentTimeInRange(hour, minute, timeRange) {
+            const currentTotalMinutes = hour * 60 + minute;
+            const startTotalMinutes = timeRange.start.hour * 60 + timeRange.start.minute;
+            const endTotalMinutes = timeRange.end.hour * 60 + timeRange.end.minute;
+            
+            return currentTotalMinutes >= startTotalMinutes && currentTotalMinutes < endTotalMinutes;
+        }
+
+        // Create overlay for modal background
+        const modalOverlay = document.createElement('div');
+        modalOverlay.className = 'modal-overlay';
+        modalOverlay.style.display = 'none';
+        document.body.appendChild(modalOverlay);
+        
+        // Function to handle subject cell click for expanded details
+        function handleSubjectClick(event) {
+            event.stopPropagation(); // Prevent event bubbling
+            
+            const cell = event.currentTarget;
+            if (cell.classList.contains('empty')) return;
+            
+            // Remove any existing open panels first
+            closeAllDetailPanels();
+            
+            // Get cell position for animation origin
+            const cellRect = cell.getBoundingClientRect();
+            
+            // Show overlay with animation
+            modalOverlay.style.display = 'block';
+            setTimeout(() => modalOverlay.classList.add('visible'), 10);
+            
+            // Toggle expanded class
+            cell.classList.add('expanded');
+            
+            // Create details panel
+            const detailsPanel = document.createElement('div');
+            detailsPanel.className = 'details-panel';
+            
+            // Position the panel directly over the clicked cell initially
+            detailsPanel.style.top = `${cellRect.top + window.scrollY}px`;
+            detailsPanel.style.left = `${cellRect.left + window.scrollX}px`;
+            detailsPanel.style.width = `${cellRect.width}px`;
+            detailsPanel.style.height = `${cellRect.height}px`;
+            detailsPanel.style.transform = 'none';
+            detailsPanel.style.opacity = '0';
+            
+            const subject = cell.dataset.subject;
+            const day = cell.dataset.day;
+            const time = cell.dataset.time;
+            const code = cell.dataset.code;
+            const slot = cell.dataset.slot;
+            const faculty = cell.dataset.faculty;
+            const venue = cell.dataset.venue;
+            
+            // Display all course details
+            detailsPanel.innerHTML = `
+                <h3>${subject}</h3>
+                <p><strong>Course Code:</strong> ${code}</p>
+                <p><strong>Slot:</strong> ${slot}</p>
+                <p><strong>Faculty:</strong> ${faculty}</p>
+                <p><strong>Venue:</strong> ${venue}</p>
+                <p><strong>Day:</strong> ${day}</p>
+                <p><strong>Time:</strong> ${time}</p>
+                <button class="close-btn">Close</button>
+            `;
+            
+            // Add close button functionality
+            detailsPanel.querySelector('.close-btn').addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                closeAllDetailPanels();
+            });
+            
+            // Add panel to body
+            document.body.appendChild(detailsPanel);
+            
+            // Trigger animation after a small delay to ensure proper rendering
+            setTimeout(() => {
+                detailsPanel.style.top = '50%';
+                detailsPanel.style.left = '50%';
+                detailsPanel.style.width = '400px';
+                detailsPanel.style.height = 'auto';
+                detailsPanel.style.transform = 'translate(-50%, -50%)';
+                detailsPanel.style.opacity = '1';
+            }, 10);
+        }
+        
+        // Function to close all detail panels
+        function closeAllDetailPanels() {
+            // Hide overlay with animation
+            modalOverlay.classList.remove('visible');
+            setTimeout(() => {
+                if (!modalOverlay.classList.contains('visible')) {
+                    modalOverlay.style.display = 'none';
+                }
+            }, 300);
+            
+            // Remove expanded class from all cells
+            document.querySelectorAll('.subject-cell.expanded').forEach(cell => {
+                cell.classList.remove('expanded');
+            });
+            
+            // Remove all detail panels
+            document.querySelectorAll('.details-panel').forEach(panel => {
+                panel.remove();
+            });
+        }
+        
+        // Close panels when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.details-panel') && !e.target.closest('.subject-cell')) {
+                closeAllDetailPanels();
+            }
+        });
+
+        // Initialize the timetable when the page loads
+        window.addEventListener('DOMContentLoaded', function() {
+            initializeTimetable();
+            
+            // Add click event listeners to subject cells
+            document.querySelectorAll('.subject-cell:not(.empty)').forEach(cell => {
+                cell.addEventListener('click', handleSubjectClick);
+            });
+        });
+    </script>
+</body>
+</html>
